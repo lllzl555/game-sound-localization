@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+recordings/
+logs/
+test-results/
+analysis/
+models/*
+!models/*.json
+settings/*.json
+releases/

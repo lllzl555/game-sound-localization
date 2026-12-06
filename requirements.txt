@@ -1,0 +1,6 @@
+capture-system-or-process-audio==1.4.0
+comtypes==1.5.0
+numpy==2.5.5
+soundfile==0.14.0
+h5py==3.16.0
+scipy==1.18.1
