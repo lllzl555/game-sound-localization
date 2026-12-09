@@ -19,6 +19,14 @@ class YawPose:
     generation: int
 
 
+@dataclass(frozen=True, slots=True)
+class YawWindowPose:
+    yaw_deg: float
+    generation: int
+    min_yaw_deg: float
+    max_yaw_deg: float
+
+
 def validate_gain(gain):
     if not isinstance(gain, (int, float)) or not math.isfinite(gain) or not 1e-6 <= abs(gain) <= 1:
         raise ValueError("鼠标转角比例无效，请重新标定")
@@ -122,6 +130,37 @@ class MouseYaw:
                 if 0 < right[0] - left[0] <= 20_000_000:
                     counts += (right[1] - left[1]) * (stamp - left[0]) / (right[0] - left[0])
             return YawPose(counts * self.gain, self.generation)
+
+    def pose_window(self, start_ns, end_ns):
+        """Use all retained raw-input samples, including brief turn reversals."""
+        if start_ns > end_ns:
+            raise ValueError('朝向窗口起止时间无效')
+        with self._lock:
+            if end_ns > self._clock():
+                return None
+            start = self.pose_at(start_ns)
+            middle = self.pose_at((start_ns + end_ns) // 2)
+            end = self.pose_at(end_ns)
+            if start is None or middle is None or end is None or len({p.generation for p in (start, middle, end)}) != 1:
+                return None
+            yaws = [start.yaw_deg, middle.yaw_deg, end.yaw_deg]
+            yaws.extend(counts * self.gain for stamp, counts in self._history if start_ns <= stamp <= end_ns)
+            return YawWindowPose(middle.yaw_deg, middle.generation, min(yaws), max(yaws))
+
+    def pose_events(self, start_ns, end_ns):
+        """Raw cumulative-yaw knots strictly inside a valid same-epoch span."""
+        if start_ns > end_ns:
+            raise ValueError('朝向事件区间无效')
+        with self._lock:
+            if end_ns > self._clock() or self.pose_at(start_ns) is None or self.pose_at(end_ns) is None:
+                return None
+            left = bisect_right(self._history, start_ns, key=lambda item: item[0])
+            right = bisect_right(self._history, end_ns - 1, key=lambda item: item[0])
+            knots = {}
+            for index in range(left, right):
+                stamp, counts = self._history[index]
+                knots[stamp] = YawPose(counts * self.gain, self.generation)
+            return list(knots.items())
 
     def toggle_calibration(self):
         with self._lock:

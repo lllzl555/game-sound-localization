@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "stage_at_creation": "frozen_awaiting_new_confirmed_recording",
+  "recording_note_prefix": "multi02_background_hold_take1",
+  "requested_duration_seconds": [
+    15,
+    20
+  ],
+  "conditions": [
+    "same game audio settings and HRTF",
+    "both teammates stationary, no shooting or jumping",
+    "no other audible players; explicitly note if this was not achieved"
+  ],
+  "user_confirmed_can_record": true,
+  "display_preference": {
+    "fade_ms": [
+      350,
+      650
+    ],
+    "recent_sounds_only": true,
+    "history_does_not_extend_per_source_lifetime": true,
+    "multisource_display_not_yet_connected": true
+  },
+  "frozen_protocol": "analysis\\20261208_context_zero_frozen\\protocol.json",
+  "primary_policy": "current_singletons_history_pair",
+  "first_source_cost": 0.03,
+  "second_source_cost": 0.03,
+  "history_upper_bound_ms": 1200,
+  "reference": "current_200ms",
+  "new_data_used_for_model_selection": false,
+  "command": "python -X utf8 tools/evaluate_context_zero.py --protocol analysis/20261208_context_zero_frozen/protocol.json --recording <new-session> --output <new-result-directory> --confirmed-target-zero"
+}

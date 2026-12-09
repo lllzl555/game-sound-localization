@@ -1,0 +1,12 @@
+@echo off
+for %%I in ("%~dp0..") do set "SOUND_PROJECT_ROOT=%%~fI"
+set "SOUND_PROJECT_PORTABLE=1"
+set "PYTHONHOME=%SOUND_PROJECT_ROOT%\runtime\python"
+set "PYTHONPATH=%SOUND_PROJECT_ROOT%\portability;%SOUND_PROJECT_ROOT%\.venv\Lib\site-packages;%SOUND_PROJECT_ROOT%"
+set "PYTHONNOUSERSITE=1"
+set "PYTHONDONTWRITEBYTECODE=1"
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
+set "TCL_LIBRARY=%SOUND_PROJECT_ROOT%\runtime\python\tcl\tcl8.6"
+set "TK_LIBRARY=%SOUND_PROJECT_ROOT%\runtime\python\tcl\tk8.6"
+set "MPLCONFIGDIR=%SOUND_PROJECT_ROOT%\_migration\cache\matplotlib"

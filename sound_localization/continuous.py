@@ -155,6 +155,25 @@ class HorizontalHRTF:
         h = self.transfer(angles_deg)
         return h / np.sqrt(np.maximum(np.sum(np.abs(h) ** 2, axis=-1, keepdims=True), 1e-30))
 
+    def transfer_samples(self, angles_deg, frequency_indices):
+        """Paired angle/frequency queries without building the full frequency grid.
+
+        Broadcasting is supported; output shape is the broadcast shape + (2,).
+        The interpolation and restored delays match transfer() exactly.
+        """
+        angles, indices = np.asarray(angles_deg, float), np.asarray(frequency_indices)
+        if (not np.all(np.isfinite(angles)) or indices.dtype.kind not in 'iu' or
+                np.any(indices < 0) or np.any(indices >= len(self.freqs))):
+            raise ValueError('角度或频率索引无效')
+        angles, indices = np.broadcast_arrays((angles + 180) % 360 - 180, indices)
+        right = np.clip(np.searchsorted(self._extended_angles, angles, side='right'), 1, len(self._extended_angles) - 1)
+        left = right - 1
+        t = (angles - self._extended_angles[left]) / (self._extended_angles[right] - self._extended_angles[left])
+        aligned = ((1 - t[..., None]) * self._extended_aligned[left, indices] +
+                   t[..., None] * self._extended_aligned[right, indices])
+        delay = (1 - t[..., None]) * self._extended_delays[left] + t[..., None] * self._extended_delays[right]
+        return aligned * np.exp(-2j * np.pi * self.freqs[indices][..., None] * delay)
+
 
 class ContinuousEstimator:
     """Label-free, stationary-azimuth covariance projection plus continuous refinement."""

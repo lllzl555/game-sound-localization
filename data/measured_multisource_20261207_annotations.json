@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-07",
+  "source": "User clarification in this chat; raw session metadata are preserved unchanged.",
+  "settings": {
+    "game_hrtf_enabled": true,
+    "audio_settings_changed_since_previous_day": false,
+    "static_listener_position_and_heading_fixed": true,
+    "source_distance_m_approx": 10,
+    "equal_distance_exact": false,
+    "static_gun_tests_weapon": "M16A4",
+    "static_gun_tests_attachments": [],
+    "static_gun_calibration_and_pair_weapon_consistent": true,
+    "weapon_confirmation_source": "User confirms all non-turn gun tests used the same attachment-free M16A4."
+  },
+  "session_overrides": {
+    "20261207_180707_a296d0": {
+      "expected_original_note": "multi01_AB",
+      "source_angles_deg": [-90, 90],
+      "source_count": 2,
+      "event_type": "gun",
+      "activity_description": "Both sources firing continuously; exact shot/overlap intervals not annotated.",
+      "source_identity_to_angle_assignment_known": false
+    }
+  },
+  "supplemental_repeats": {
+    "same_conditions_independent_recordings_confirmed": true,
+    "sessions": ["20261207_174608_1fd5c3", "20261207_175024_1e9386", "20261207_175740_ce1252"],
+    "initial_usage": "All excluded from the initial frozen screening.",
+    "reviewed_usage": {
+      "20261207_174608_1fd5c3": "Background diagnostic, activity not confirmed; no zero-source accuracy claim.",
+      "20261207_175024_1e9386": "Independent AB verification after selecting method on other recordings.",
+      "20261207_175740_ce1252": "Replacement +135deg single-source calibration; not a test recording."
+    }
+  },
+  "originals_with_supplements": {
+    "user_clarification": "Supplemental recordings may have been made because the original failed; validity of originals is not assured. Both sources were intended to fire together in AB recordings, exact events unknown.",
+    "sessions": ["20261207_174543_97616e", "20261207_174937_e5061c", "20261207_175720_ed45d7"],
+    "usage": "Exclude from calibration/model selection/accuracy claims in the reviewed study; preserve raw files and initial nominal-label diagnostics."
+  },
+  "test_usage_ledger": {
+    "20261207_175024_1e9386": {
+      "first_evaluation": "analysis/20261207_measured_reviewed/reserved_results.json",
+      "prediction_opened_after_initial_method_selection": true,
+      "subsequent_usage": "Development only, including temporal covariance, interpolation and learned angular shapes; no longer an unseen test."
+    },
+    "20261207_175740_ce1252": {
+      "usage": "Single-source calibration, never counted as a test in the reviewed study."
+    },
+    "20261207_174608_1fd5c3": {
+      "usage": "Originally a background diagnostic; lowest-energy half of frames subsequently used to estimate nuisance covariance in the shared-spectral-covariance study. Not an unseen zero-source test; source-free status unverified."
+    },
+    "additional_exact_node_control": {
+      "sessions": ["20261207_175924_a60826", "20261207_175952_74e0cc"],
+      "usage": "Additional -60/+30 single-source calibration in the node-coverage control only; excluded from its evaluation."
+    }
+  },
+  "motion_sessions": {
+    "sessions": ["20261207_180316_8fe8c0", "20261207_180345_adc028", "20261207_180425_bf479a", "20261207_180452_12dce9"],
+    "listener_action": "Turn camera in place; not moving sound source.",
+    "source_count": 1,
+    "event_type": "repeated gunshots",
+    "shot_rate_hz_approx": [3, 6],
+    "weapon_differs_from_static_tests": true,
+    "weapon_model": "not specified",
+    "sample_aligned_yaw_trajectory_available": false,
+    "endpoint_angle_convention_confirmed": false,
+    "first_count_diagnostic": "analysis/20261207_measured_motion_window_stress/results.json",
+    "raw_motion_audio_has_been_scored": true,
+    "usage": "Frozen rolling-window stress only; no direction accuracy or source-activity correctness score. These files are now opened development/stress material, not globally unseen future tests. Trajectory evaluation still requires independent timing/heading evidence."
+  },
+  "unlabelled_session": {
+    "session": "20261207_173504_72d21f",
+    "usage": "Unspecified 630.23s recording; do not assume background or use for training/evaluation."
+  }
+}

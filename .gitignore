@@ -10,3 +10,14 @@ models/*
 !models/*.json
 settings/*.json
 releases/
+
+# Local environments, delivery archives and upload workspace
+runtime/
+.venv*/
+*.zip
+*.zip.*
+*.7z
+*.7z.*
+_upload_support/
+.upload_support/
+_migration/cache/

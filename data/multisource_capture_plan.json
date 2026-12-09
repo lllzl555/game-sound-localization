@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-07",
+  "purpose": "验证真实游戏混音中0/1/2个受控声源的水平定位及数量判断",
+  "first_batch": {
+    "setup": "监听者站定、镜头不动。A在左前约45度，B在右前约45度，两者与监听者距离尽量相同，建议约10米。保持与既有录音相同的双耳/HRTF、输出设备及音量设置。",
+    "sound": "优先两人使用同一种枪械，在固定位置重复单发；两人的节奏互不等待，尽量产生部分同时发声。若不便开枪，可先使用固定点原地跳跃并注明。",
+    "recordings": [
+      {"note": "multi01_background", "seconds": 20, "sources": [], "instruction": "A与B均不发声，保留实际环境背景。"},
+      {"note": "multi01_A_n45_gun", "seconds": 20, "sources": [{"id": "A", "azimuth_deg": -45, "event_type": "gun"}], "instruction": "仅A重复发声，B保持安静。"},
+      {"note": "multi01_B_45_gun", "seconds": 20, "sources": [{"id": "B", "azimuth_deg": 45, "event_type": "gun"}], "instruction": "仅B重复发声，A保持安静。"},
+      {"note": "multi01_AB_n45_45_gun_take1", "seconds": 30, "sources": [{"id": "A", "azimuth_deg": -45, "event_type": "gun"}, {"id": "B", "azimuth_deg": 45, "event_type": "gun"}], "instruction": "A和B都发声，位置不变，节奏独立；不要只轮流开枪。"},
+      {"note": "multi01_AB_n45_45_gun_take2", "seconds": 30, "sources": [{"id": "A", "azimuth_deg": -45, "event_type": "gun"}, {"id": "B", "azimuth_deg": 45, "event_type": "gun"}], "instruction": "重新开始一段双声源录音，改变发声节奏，留作独立测试。"}
+    ],
+    "raw_files": "保留每次采集原目录中的audio.wav、session.json、packets.jsonl及events.csv（若有），不要经过剪辑、降噪、转单声道或社交软件语音压缩。",
+    "notes": "备注中可补充实测角度、距离、枪械和游戏声音设置；若与计划不同，以实际情况为准。若AB期间有人停声、移动、转镜头或出现其他明显声源，记录大致秒数。无需承诺角度精确到1度。",
+    "training_test_rule": "A/B单独录音可用于新场景标定；双声源take1用于开发，take2在方法冻结前不查看定位成绩。后续最好另日重复背景和单声源录音，评价跨会话泛化。"
+  },
+  "later_batches": [
+    {"id": "multi02", "angles_deg": [0, -180], "purpose": "前后区分；按背景、A、B、AB两次的顺序重复。"},
+    {"id": "multi03", "angles_deg": [0, 45], "purpose": "较近角间隔；按同一顺序重复。"},
+    {"id": "multi04", "angles_deg": [-45, 45], "purpose": "异类声音：A枪声，B原地跳跃；随后再考虑脚步移动。"},
+    {"id": "multi05", "angles_deg": [-45, 45], "purpose": "保持角度、增大B距离形成弱源；重录A/B单独声音，不把距离比直接当作分贝差。"}
+  ],
+  "interpretation": "片段级source列表表示片段内出现的受控声源集合，不表示每个时刻都在发声。逐帧重叠评估还需检查实际事件活动区间。"
+}

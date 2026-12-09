@@ -1,0 +1,40 @@
+{
+  "purpose": "为未知0–2路的出现、退出与近期方向保持提供新活动切换录音；保留困难的前后方向组合。",
+  "status": "用户已确认可以补录两种方位；尚未收到录音。这是采集计划，不是已完成实验或已冻结的定量评价协议。",
+  "user_confirmation_date": "2026-12-08",
+  "zero_background_protocol": "独立15–20秒背景仍单独录制，备注前缀multi02_background_hold_take1，按analysis/20261208_context_zero_frozen/protocol.json检查。下面的静默阶段不替代首次独立背景检验。",
+  "conditions": [
+    "监听者固定位置和镜头，全程不转头；A、B约10m，固定各自位置。",
+    "与前次相同游戏声音设置和HRTF，两人均使用无配件M16A4。",
+    "活动阶段持续点射，尽量每秒3–6次，不要求两人逐枪同步；换弹或中断需写出大概时段。8秒或跨阶段射击可能耗尽弹匣，不能将换弹期间视为持续发声。",
+    "保留完整原始会话目录；备注可以使用汉语。",
+    "有可听的其他玩家、位置/设置变化或失败阶段时如实备注。"
+  ],
+  "recordings": [
+    {"note_prefix": "multi02_activity_n45_45_take1", "A_angle_deg": -45, "B_angle_deg": 45},
+    {"note_prefix": "multi02_activity_0_n180_take1", "A_angle_deg": 0, "B_angle_deg": -180}
+  ],
+  "shared_timeline": [
+    {"planned_start_s": 0, "planned_stop_s": 8, "controlled_active": [], "instruction": "两人静止，不射击、不跳跃。"},
+    {"planned_start_s": 8, "planned_stop_s": 16, "controlled_active": ["A"], "instruction": "仅A持续点射。"},
+    {"planned_start_s": 16, "planned_stop_s": 24, "controlled_active": ["A", "B"], "instruction": "A继续，B加入并持续点射。"},
+    {"planned_start_s": 24, "planned_stop_s": 32, "controlled_active": ["A"], "instruction": "B停止，A继续点射，用于检查B是否独立淡出。"},
+    {"planned_start_s": 32, "planned_stop_s": 40, "controlled_active": ["B"], "instruction": "A停止，改为B持续点射。"},
+    {"planned_start_s": 40, "planned_stop_s": 48, "controlled_active": [], "instruction": "两人均停止射击，保持静止，继续录音。"}
+  ],
+  "timing_notes": [
+    "以实际录音开始为0秒，用计时器安排；优先保证阶段顺序和连续活动，不需要逐枪对齐。",
+    "录后记录实际开始/停止的大概秒数，理想误差在1秒内；若只记得计划，明确写未核实实际时间。",
+    "例：A约8秒开始，B约17秒加入、25秒停止，A约32秒停、B同时开始，B约40秒停。",
+    "计划时间不自动视为真实标签；只有已确认的实际阶段才用于活动一致性检查。",
+    "暂按实际边界两侧各排除至少2秒理解稳定阶段；已知换弹/中断另排除。实际评估规则将在打开新预测前确定。"
+  ],
+  "intended_checks": [
+    "原始会话独立，不能将六个相邻阶段或其中的窗口视为六份独立录音。",
+    "检查A出现、B加入后是否获得两条近期方向，B停止而A继续时B是否退出，以及最终是否归零。",
+    "保持约0.35–0.65秒的既有淡出偏好；A的后续事件不能刷新B的寿命。",
+    "粗阶段日志不提供逐击发真值，也不能证明每个200ms窗口同时包含两次枪声；需区分近期活动显示与当前窗声学估计。",
+    "约1秒精度的切换备注只能检查稳定阶段和明显拖尾，不能用来测量0.35–0.65秒的精确实测淡出延迟。",
+    "前后方向仍可能不可区分，失败应如实记录，不为取得好成绩仅保留左右组合。"
+  ]
+}

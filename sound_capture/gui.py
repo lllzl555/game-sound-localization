@@ -48,6 +48,9 @@ class CaptureApp:
         self.mouse_listener = None
         self._mouse_dialog = None
         self._mouse_error = None
+        self.pose_journal = None
+        self._reported_pose_journal = None
+        self._pose_skip_reason = None
         try:
             mouse_gain = load_gain()
         except (ValueError, OSError) as exc:
@@ -73,6 +76,8 @@ class CaptureApp:
         self.ruler_opacity = tk.DoubleVar(value=.65)
         self.ruler_bottom = tk.StringVar(value="24")
         self.mouse_enabled = tk.BooleanVar(value=True)
+        self.save_pose = tk.BooleanVar(value=True)
+        self.pose_status = tk.StringVar(value="转头日志：随应用原始录音保存；开始后在游戏内轻微左右转动一次")
         self.mouse_status = tk.StringVar(value="鼠标补偿：未标定" if mouse_gain is None else "鼠标补偿：已加载标定")
         self.ruler_status = tk.StringVar(value="方位标尺：等待开始 · 步兵未开镜 · 视野外声音在端点提示")
         self.state = tk.StringVar(value="请选择游戏进程，或填写 PID")
@@ -198,6 +203,11 @@ class CaptureApp:
                         command=self.toggle_mouse).pack(side="left")
         ttk.Button(mouse_controls, text="鼠标转角标定", command=self.open_mouse_calibration).pack(side="left", padx=12)
         ttk.Label(mouse_controls, textvariable=self.mouse_status, style="Muted.TLabel").pack(side="left")
+        pose_controls = ttk.Frame(outer)
+        pose_controls.pack(fill="x", pady=(0, 10))
+        self.pose_box = ttk.Checkbutton(pose_controls, text="保存转头日志（需启用补偿并标定）", variable=self.save_pose)
+        self.pose_box.pack(side="left", padx=(0, 12))
+        ttk.Label(pose_controls, textvariable=self.pose_status, style="Muted.TLabel").pack(side="left")
 
         metrics = ttk.Frame(outer)
         metrics.pack(fill="x", pady=(0, 12))
@@ -325,12 +335,16 @@ class CaptureApp:
             self.pid_entry.configure(state="disabled")
         for widget in (self.refresh_button, self.dest_button, self.file_button, self.save_box, self.start_button):
             widget.configure(state="disabled" if active else "normal")
+        self.pose_box.configure(state="disabled" if active else "normal")
         self.stop_button.configure(state="normal" if active else "disabled")
         self.mark_button.configure(state="normal" if active and self.save.get() else "disabled")
         self.ruler_preview_button.configure(state="disabled" if active else "normal")
 
     def start(self):
         if self.session and self.session.running:
+            return
+        if self.pose_journal is not None and not self.pose_journal.finished.is_set():
+            self.state.set("正在保存转头日志，请稍候…")
             return
         mode = MODES[self.mode.get()]
         try:
@@ -354,19 +368,60 @@ class CaptureApp:
                 destination.mkdir(parents=True, exist_ok=True)
             config = SourceConfig(mode, value, label, destination, self.save.get(), self.hrtf.get(), self.notes.get())
             self.session = CaptureSession(config, on_block=self._consume_direction)
+            self.pose_journal = None
+            self._pose_skip_reason = None
             self._reported_session = None
             self._lock_controls(True)
             self._ruler_preview = False
             if self.ruler_enabled.get():
                 self._start_direction()
+            self._start_pose_journal()
             self.session.start()
             self.log(f"启动：{label}；{'保存原始录音' if config.save else '仅监测、不保存'}。")
         except Exception as exc:
+            if self.pose_journal is not None and not self.pose_journal.finished.is_set():
+                self.pose_journal.stop()
             self._stop_direction()
             self._lock_controls(False)
             if self.session and not self.session.running:
                 self.session = None
             messagebox.showerror("无法开始采集", str(exc), parent=self.root)
+
+    def _start_pose_journal(self):
+        config = self.session.config
+        if not self.save_pose.get():
+            self._pose_skip_reason = "本次未启用"
+        elif config.mode != 'process' or not config.save:
+            self._pose_skip_reason = "仅保存应用原始录音时可用"
+        elif not self.mouse_enabled.get() or self.mouse_yaw.snapshot()['gain'] is None:
+            self._pose_skip_reason = "请先启用鼠标补偿并完成转角标定"
+        else:
+            try:
+                self._ensure_mouse_capture(int(config.value))
+                from sound_display.pose_journal import SessionPoseJournal
+                self.pose_journal = SessionPoseJournal(self.session, self.mouse_yaw, self.mouse_listener)
+                self.pose_journal.start()
+            except Exception as exc:
+                self._pose_skip_reason = f"无法开始：{exc}"
+                self.log(f"转头日志：{self._pose_skip_reason}；音频采集继续。")
+
+    def _poll_pose_journal(self):
+        journal = self.pose_journal
+        if journal is None:
+            reason = self._pose_skip_reason or ("已关闭" if not self.save_pose.get() else
+                "随应用原始录音保存；开始后在游戏内轻微左右转动一次")
+            self.pose_status.set("转头日志：" + reason)
+            return
+        status = journal.snapshot()
+        if not journal.finished.is_set():
+            self.pose_status.set(f"转头日志：{status['state']} · 有效点 {status['valid_pose_samples']:,}")
+        else:
+            caption = ("保存失败" if journal.error else f"已保存，可对齐窗口 {status.get('aligned_40ms_windows', 0):,}" if status.get('analysis_ready') else
+                       "已保存，尚无可用同步数据，请检查游戏内输入与标定")
+            self.pose_status.set("转头日志：" + caption)
+            if self._reported_pose_journal is not journal:
+                self._reported_pose_journal = journal
+                self.log(f"转头日志：{caption}；{journal.error or journal.directory or ''}")
 
     def stop(self):
         self._stop_direction()
@@ -646,7 +701,10 @@ class CaptureApp:
             p95 = snapshot["age_p95_ms"]
             p95_text = f"{p95:.1f} ms" if p95 is not None else "—"
             self.details.set(f"左右相关性 {corr}  ·  首帧年龄 P95 {p95_text}  ·  排队 {snapshot['queue_ms']:.1f} ms  ·  时间戳异常 {snapshot['timestamp_errors']}  ·  ≥0 dBFS 样本 {snapshot['clipped_samples']}")
-            if session.finished.is_set() and self._reported_session is not session:
+            pose_done = self.pose_journal is None or self.pose_journal.finished.is_set()
+            if session.finished.is_set() and not pose_done:
+                self.state.set("正在保存转头日志…")
+            if session.finished.is_set() and pose_done and self._reported_session is not session:
                 self._reported_session = session
                 self._stop_direction()
                 self._lock_controls(False)
@@ -657,10 +715,14 @@ class CaptureApp:
                 if session.directory:
                     self.log(f"录音及时间信息：{session.directory}")
         self._poll_mouse()
+        self._poll_pose_journal()
         if self._closing:
             self._render_ruler()
+        pose_done = self.pose_journal is None or self.pose_journal.finished.is_set()
+        if self._closing and pose_done and (session is None or session.finished.is_set()) and self.mouse_listener is not None:
+            self.mouse_listener.stop()
         mouse_done = self.mouse_listener is None or self.mouse_listener.finished.is_set()
-        if self._closing and (session is None or session.finished.is_set()) and not self._retiring_workers and mouse_done:
+        if self._closing and (session is None or session.finished.is_set()) and pose_done and not self._retiring_workers and mouse_done:
             self.root.destroy()
             return
         self.root.after(50, self.tick)
@@ -669,12 +731,13 @@ class CaptureApp:
         self._closing = True
         if self._mouse_dialog is not None and not self._mouse_dialog.closed:
             self._mouse_dialog.close()
-        if self.mouse_listener is not None:
+        pose_done = self.pose_journal is None or self.pose_journal.finished.is_set()
+        if self.mouse_listener is not None and pose_done:
             self.mouse_listener.stop()
         self._stop_direction()
         if self.session and self.session.running:
             self.stop()
-        elif not self._retiring_workers and (self.mouse_listener is None or self.mouse_listener.finished.is_set()):
+        elif pose_done and not self._retiring_workers and (self.mouse_listener is None or self.mouse_listener.finished.is_set()):
             self.root.destroy()
 
 
